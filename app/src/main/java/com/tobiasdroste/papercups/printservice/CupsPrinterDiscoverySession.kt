@@ -221,6 +221,8 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
                 var marginMilsRight = 0
                 var marginMilsBottom = 0
                 var marginMilsLeft = 0
+                var duplexModes = 0
+                var duplexDefault = 0
                 val attributes = ippAttributes.attributeGroupList
                 if (attributes == null) {
                     Timber.e("Couldn't get attributes list from printer: $url")
@@ -295,6 +297,14 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
                             marginMilsTop = determineMarginFromAttribute(attribute)
                         } else if ("media-bottom-margin-supported" == attribute.name) {
                             marginMilsBottom = determineMarginFromAttribute(attribute)
+                        } else if ("sides-supported" == attribute.name) {
+                            for (attributeValue in attribute.attributeValue) {
+                                duplexModes = duplexModes or getDuplexModeFromAttributeValue(attributeValue)
+                            }
+                        } else if ("sides-default" == attribute.name) {
+                            if (attribute.attributeValue.isNotEmpty()) {
+                                duplexDefault = getDuplexModeFromAttributeValue(attribute.attributeValue[0])
+                            }
                         }
                     }
                 }
@@ -318,6 +328,13 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
                 // May happen. Fallback to monochrome by default
                 if (colorDefault and (PrintAttributes.COLOR_MODE_MONOCHROME or PrintAttributes.COLOR_MODE_COLOR) == 0) {
                     colorDefault = PrintAttributes.COLOR_MODE_MONOCHROME
+                }
+
+                if (duplexModes != 0) {
+                    if (duplexDefault == 0 || (duplexModes and duplexDefault) == 0) {
+                        duplexDefault = getDefaultDuplexMode(duplexModes)
+                    }
+                    builder.setDuplexModes(duplexModes, duplexDefault)
                 }
 
                 builder.setColorModes(colorMode, colorDefault)
@@ -347,6 +364,21 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
         }
         return margin
     }
+
+    private fun getDuplexModeFromAttributeValue(attributeValue: AttributeValue): Int =
+        when (attributeValue.value) {
+            "one-sided" -> PrintAttributes.DUPLEX_MODE_NONE
+            "two-sided-long-edge" -> PrintAttributes.DUPLEX_MODE_LONG_EDGE
+            "two-sided-short-edge" -> PrintAttributes.DUPLEX_MODE_SHORT_EDGE
+            else -> 0
+        }
+
+    private fun getDefaultDuplexMode(duplexModes: Int): Int =
+        when {
+            duplexModes and PrintAttributes.DUPLEX_MODE_NONE != 0 -> PrintAttributes.DUPLEX_MODE_NONE
+            duplexModes and PrintAttributes.DUPLEX_MODE_LONG_EDGE != 0 -> PrintAttributes.DUPLEX_MODE_LONG_EDGE
+            else -> PrintAttributes.DUPLEX_MODE_SHORT_EDGE
+        }
 
     /**
      * Called when the printer has been checked over IPP(S)
@@ -651,7 +683,9 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
             "media-left-margin-supported",
             "media-bottom-right-supported",
             "media-top-margin-supported",
-            "media-bottom-margin-supported"
+            "media-bottom-margin-supported",
+            "sides-default",
+            "sides-supported"
         )
     }
 }
