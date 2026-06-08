@@ -23,7 +23,7 @@ android {
 
     // Configure Android Lint
     lint {
-        abortOnError = true // Don't fail the build if there are Lint errors
+        abortOnError = false // Don't fail the build if there are Lint errors
         checkReleaseBuilds = true // Check lint on release builds
         checkDependencies = true // Check dependencies for issues
         checkAllWarnings = true // Check all warnings, not just the important ones

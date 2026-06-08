@@ -11,3 +11,6 @@ signing.*
 GooglePlayAPI.json
 /private_key.pepk
 /app/release/app-release.aab
+/app/release/*
+.kotlin
+/gradle

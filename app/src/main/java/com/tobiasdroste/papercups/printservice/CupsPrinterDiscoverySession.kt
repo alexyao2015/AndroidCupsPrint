@@ -1,7 +1,15 @@
 package com.tobiasdroste.papercups.printservice
 
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.print.PrintAttributes
 import android.print.PrinterCapabilitiesInfo
 import android.print.PrinterId
@@ -49,6 +57,9 @@ import javax.net.ssl.SSLException
 import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.math.min
 
+private const val HOST_VERIFICATION_CHANNEL_ID = "host_verification"
+private const val HOST_VERIFICATION_NOTIFICATION_ID = 1001
+
 @AssistedFactory
 interface CupsPrinterDiscoverySessionFactory {
     fun create(printService: PrintService): CupsPrinterDiscoverySession
@@ -91,17 +102,17 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
     override fun onStartPrinterDiscovery(priorityList: List<PrinterId>) {
 
         // Add a dummy printer when no printers are available
-        if (printers.isEmpty()) {
-            addPrinters(
-                listOf(
-                    PrinterInfo.Builder(
-                        printService.generatePrinterId("DUMMY"),
-                        "Dummy Printer to prevent framework bug.",
-                        STATUS_UNAVAILABLE
-                    ).build()
-                )
-            )
-        }
+//        if (printers.isEmpty()) {
+//            addPrinters(
+//                listOf(
+//                    PrinterInfo.Builder(
+//                        printService.generatePrinterId("DUMMY"),
+//                        "Dummy Printer to prevent framework bug.",
+//                        STATUS_UNAVAILABLE
+//                    ).build()
+//                )
+//            )
+//        }
 
         // ToDo: Use the priorityList
 
@@ -376,8 +387,8 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
      * @return The list of printers as [PrinterRec]
      */
     private suspend fun scanPrinters(): Map<String, String> = withContext(Dispatchers.IO) {
-        Timber.d("Scanning for printers using mDNS, and add manual printers...")
-        return@withContext scanMDnsPrinters() + getManualPrinters()
+        Timber.d("Add manual printers...")
+        return@withContext getManualPrinters()
     }
 
     /**
@@ -459,12 +470,7 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
 
             exception is SSLPeerUnverifiedException || exception is IOException && exception.message != null && exception.message?.contains(
                 "not verified"
-            ) == true -> {
-                val dialog = Intent(printService, HostNotVerifiedActivity::class.java)
-                dialog.putExtra(HostNotVerifiedActivity.KEY_HOST, unverifiedHost)
-                dialog.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                printService.startActivity(dialog)
-            }
+            ) == true -> showHostNotVerifiedNotification()
 
             exception is SSLException && serverCerts != null -> {
                 val dialog = Intent(printService, UntrustedCertActivity::class.java)
@@ -501,6 +507,66 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
             else -> return@withContext handleHttpError(exception, printerId)
         }
         return@withContext false
+    }
+
+    private fun showHostNotVerifiedNotification() {
+        val host = unverifiedHost ?: return
+        val notificationManager =
+            printService.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                HOST_VERIFICATION_CHANNEL_ID,
+                printService.getString(R.string.host_not_verified_activity_title),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = printService.getString(R.string.host_not_verified_info)
+            }
+            notificationManager.createNotificationChannel(channel)
+        }
+
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            printService.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            Timber.w("Cannot show host verification notification because notification permission is not granted")
+            return
+        }
+
+        val intent = Intent(printService, HostNotVerifiedActivity::class.java).apply {
+            putExtra(HostNotVerifiedActivity.KEY_HOST, host)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            printService,
+            host.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notificationBuilder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(printService, HOST_VERIFICATION_CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(printService)
+        }
+
+        val notification = notificationBuilder
+            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setContentTitle(printService.getString(R.string.host_not_verified_activity_title))
+            .setContentText(printService.getString(R.string.host_not_verified_title, host))
+            .setStyle(
+                Notification.BigTextStyle()
+                    .bigText(printService.getString(R.string.host_not_verified_info))
+            )
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setCategory(Notification.CATEGORY_ERROR)
+            .setPriority(Notification.PRIORITY_HIGH)
+            .build()
+
+        notificationManager.notify(HOST_VERIFICATION_NOTIFICATION_ID, notification)
     }
 
     /**

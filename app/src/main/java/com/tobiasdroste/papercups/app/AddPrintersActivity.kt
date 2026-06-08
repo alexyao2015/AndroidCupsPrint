@@ -96,6 +96,7 @@ class AddPrintersActivity : AppCompatActivity() {
                 MaterialAlertDialogBuilder(this@AddPrintersActivity).setTitle("Nothing found")
                     .setMessage("Couldn't find any printers using this IP / hostname.")
                     .setPositiveButton("OK") { _, _ -> }
+                    .show()
             } else {
                 MaterialAlertDialogBuilder(this@AddPrintersActivity).setTitle("Found ${foundPrinters.size} printers")
                     .setMessage("Do you want to add them?")
@@ -169,7 +170,9 @@ class AddPrintersActivity : AppCompatActivity() {
                 } else {
                     baseUrl + path
                 }
-                name = matcher.group(3) ?: "Unnamed"
+                name = matcher.group(3)?.takeIf { it.isNotEmpty() }
+                    ?: matcher.group(2)?.takeIf { it.isNotEmpty() }
+                    ?: "Unnamed"
                 when (val mappingResult = InputPrinter(Name(name), url).toPrinter()) {
                     is InputPrinter.PrinterMappingResult.Error -> {
                         Timber.e("Error while saving printer from search on $url: ${mappingResult.message}")

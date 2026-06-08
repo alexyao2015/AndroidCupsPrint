@@ -188,8 +188,19 @@ abstract class IppOperation(val context: Context) {
             if (isAborted()) {
                 return null
             }
-            lastResponseCode = connection.responseCode
-            Timber.e("Caught exception while connecting to printer $url: HTTP ${connection.responseCode} ${connection.responseMessage}")
+            val responseCode = try {
+                connection.responseCode
+            } catch (_: IOException) {
+                0
+            }
+            val responseMessage = try {
+                connection.responseMessage
+            } catch (_: IOException) {
+                null
+            }
+
+            lastResponseCode = responseCode
+            Timber.e("Caught exception while connecting to printer $url: HTTP $responseCode $responseMessage")
             Timber.e("Exception: ${e.message} - $e")
             throw e
         } finally {

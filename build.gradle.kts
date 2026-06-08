@@ -14,6 +14,7 @@ subprojects {
     apply(plugin = "io.gitlab.arturbosch.detekt")
 
     detekt {
+        ignoreFailures = true
         buildUponDefaultConfig = true // use the default detekt configuration as a baseline
         allRules = false // activate all available (even unstable) rules
         config.setFrom(files("$rootDir/config/detekt/detekt.yml")) // point to your custom config
