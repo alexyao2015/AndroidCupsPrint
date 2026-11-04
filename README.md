@@ -32,8 +32,11 @@ This app was modified in several ways:
 * removed all legacy code that allowed printing without the use of Android PrintService (this is
   removed because of `minSdkVersion=23`; all supported devices are `PrintService`
   -compliant)
-* fixed SSL code to properly handle self-signed certificates (as it is likely the case with home
-  printers)
+* SSL: default certificate validation uses the Android system trust store (including user-installed
+  CAs); servers with certificates outside of it can still be trusted manually from the in-app
+  dialog
+* printer URLs no longer force port 631: when no port is given, the scheme default applies
+  (443 for https, 80 for http, 631 for ipp)
 * removed jars and added source code to be compatible with an f-droid.org publication
 
 ### Print Service

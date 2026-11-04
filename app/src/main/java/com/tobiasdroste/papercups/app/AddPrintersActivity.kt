@@ -125,9 +125,6 @@ class AddPrintersActivity : AppCompatActivity() {
         var urlConnection: HttpURLConnection? = null
         val sb = StringBuilder()
         var server = binding.addServerIp.text.toString()
-        if (!server.contains(":")) {
-            server += ":631"
-        }
         val baseHost = "$scheme://$server"
         val baseUrl = "$baseHost/printers/"
         try {

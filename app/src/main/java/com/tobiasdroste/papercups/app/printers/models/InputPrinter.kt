@@ -2,6 +2,7 @@ package com.tobiasdroste.papercups.app.printers.models
 
 import com.tobiasdroste.papercups.app.printers.models.InputPrinter.PrinterMappingResult.InputField.NAME
 import com.tobiasdroste.papercups.app.printers.models.InputPrinter.PrinterMappingResult.InputField.URL
+import com.tobiasdroste.papercups.util.UrlUtils
 import timber.log.Timber
 import java.net.URI
 import java.net.URISyntaxException
@@ -22,21 +23,18 @@ data class InputPrinter(
 
     companion object {
 
-        private const val DEFAULT_IPP_PORT = 631
-
         /**
-         * Converts a string to a printer URL, ensuring a port is set.
-         * If no port is specified, the default IPP port (631) is used.
+         * Converts a string to a printer URL, dropping any userinfo, query and fragment.
+         * A port explicitly set in the input is kept; when absent, the port is omitted so that
+         * the scheme's default port applies (443 for https, 80 for http, 631 for ipp).
          */
         private fun String.toPrinterUrl(): String {
-            // Ensure a port is set, and set it to DEFAULT_IPP_PORT if unset
             try {
                 val uri = URI(this)
                 if (uri.host == null) {
                     throw URISyntaxException(this, "Invalid URI: host is null")
                 }
-                val port = if (uri.port < 0) DEFAULT_IPP_PORT else uri.port
-                var url = uri.scheme + "://" + uri.host + ":" + port
+                var url = UrlUtils.schemeHostPort(uri)
                 if (uri.path != null) {
                     url += uri.path
                 }

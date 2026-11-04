@@ -9,6 +9,7 @@ import android.printservice.PrintService
 import android.printservice.PrinterDiscoverySession
 import android.widget.Toast
 import com.tobiasdroste.papercups.R
+import com.tobiasdroste.papercups.util.UrlUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +76,7 @@ class CupsService : PrintService() {
 
         try {
             val tmpUri = URI(url)
-            val schemeHostPort = tmpUri.scheme + "://" + tmpUri.host + ":" + tmpUri.port
+            val schemeHostPort = UrlUtils.schemeHostPort(tmpUri)
 
             val clientURL = URL(schemeHostPort)
 
@@ -128,7 +129,7 @@ class CupsService : PrintService() {
         val url = printerId.localId
         try {
             val tmpUri = URI(url)
-            val schemeHostPort = tmpUri.scheme + "://" + tmpUri.host + ":" + tmpUri.port
+            val schemeHostPort = UrlUtils.schemeHostPort(tmpUri)
 
             // Prepare job
             val printerURL = URL(url)
@@ -248,7 +249,7 @@ class CupsService : PrintService() {
         val jobId: Int
         try {
             val tmpUri = URI(url)
-            val schemeHostPort = tmpUri.scheme + "://" + tmpUri.host + ":" + tmpUri.port
+            val schemeHostPort = UrlUtils.schemeHostPort(tmpUri)
 
             clientURL = URL(schemeHostPort)
             jobId = jobs[printJob.id]!!

@@ -28,6 +28,7 @@ import com.tobiasdroste.papercups.app.UntrustedCertActivity
 import com.tobiasdroste.papercups.app.printers.PrinterRepository
 import com.tobiasdroste.papercups.detect.MdnsServices
 import com.tobiasdroste.papercups.detect.PrinterRec
+import com.tobiasdroste.papercups.util.UrlUtils
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -164,7 +165,7 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
             val printerURL = URL(url)
 
             val tmpUri = URI(url)
-            val schemeHostPort = tmpUri.scheme + "://" + tmpUri.host + ":" + tmpUri.port
+            val schemeHostPort = UrlUtils.schemeHostPort(tmpUri)
             val clientURL = URL(schemeHostPort)
 
             // Most servers have URLs like xxx://ip:port/printers/printer_name; however some may have xxx://ip:port/printer_name (see GitHub issue #40)
@@ -625,8 +626,7 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
 
             HttpURLConnection.HTTP_UNAUTHORIZED -> try {
                 val printerUri = URI(printerId.localId)
-                val printersUrl =
-                    printerUri.scheme + "://" + printerUri.host + ":" + printerUri.port + "/printers/"
+                val printersUrl = UrlUtils.schemeHostPort(printerUri) + "/printers/"
                 val dialog = Intent(printService, BasicAuthActivity::class.java)
                 dialog.putExtra(BasicAuthActivity.KEY_BASIC_AUTH_PRINTERS_URL, printersUrl)
                 dialog.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

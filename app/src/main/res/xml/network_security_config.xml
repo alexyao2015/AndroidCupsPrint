@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Trust the Android system trust store plus user-installed CAs for the default TLS trust
+  validation. Without this, apps targeting API 24+ silently ignore user-installed CA
+  certificates. Certificates accepted through the in-app trust dialog are handled separately
+  by AdditionalKeyStoresTrustManager on top of this default.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

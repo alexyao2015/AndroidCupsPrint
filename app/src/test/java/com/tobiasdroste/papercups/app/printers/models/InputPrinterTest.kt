@@ -19,7 +19,7 @@ class InputPrinterTest {
         assertThat(result).isInstanceOf(InputPrinter.PrinterMappingResult.Success::class.java)
         val printer = (result as InputPrinter.PrinterMappingResult.Success).printer
         assertThat(printer.name).isEqualTo("Test Printer")
-        assertThat(printer.url).isEqualTo("ipp://192.168.1.100:631")
+        assertThat(printer.url).isEqualTo("ipp://192.168.1.100")
     }
 
     /**
@@ -51,11 +51,24 @@ class InputPrinterTest {
     }
 
     /**
-     * Tests that [InputPrinter.toPrinter] adds the default IPP port to the URL if no port is specified.
+     * Tests that [InputPrinter.toPrinter] doesn't force a port into the URL if none is given,
+     * so that the scheme's default port applies (443 for https, 80 for http, 631 for ipp).
      */
     @Test
-    fun `toPrinter with url without port adds default port`() {
-        val inputPrinter = InputPrinter(InputPrinter.Name("Test Printer"), "ipp://192.168.1.100")
+    fun `toPrinter with url without port keeps the url without port`() {
+        val inputPrinter = InputPrinter(InputPrinter.Name("Test Printer"), "https://cups.example.com")
+        val result = inputPrinter.toPrinter()
+        assertThat(result).isInstanceOf(InputPrinter.PrinterMappingResult.Success::class.java)
+        val printer = (result as InputPrinter.PrinterMappingResult.Success).printer
+        assertThat(printer.url).isEqualTo("https://cups.example.com")
+    }
+
+    /**
+     * Tests that [InputPrinter.toPrinter] keeps a port that was explicitly specified.
+     */
+    @Test
+    fun `toPrinter with url with port keeps the port`() {
+        val inputPrinter = InputPrinter(InputPrinter.Name("Test Printer"), "ipp://192.168.1.100:631")
         val result = inputPrinter.toPrinter()
         assertThat(result).isInstanceOf(InputPrinter.PrinterMappingResult.Success::class.java)
         val printer = (result as InputPrinter.PrinterMappingResult.Success).printer
@@ -74,6 +87,6 @@ class InputPrinterTest {
         val result = inputPrinter.toPrinter()
         assertThat(result).isInstanceOf(InputPrinter.PrinterMappingResult.Success::class.java)
         val printer = (result as InputPrinter.PrinterMappingResult.Success).printer
-        assertThat(printer.url).isEqualTo("ipp://192.168.1.100:631/printers/my_printer")
+        assertThat(printer.url).isEqualTo("ipp://192.168.1.100/printers/my_printer")
     }
 }
