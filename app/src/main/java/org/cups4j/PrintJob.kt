@@ -29,7 +29,12 @@ class PrintJob internal constructor(builder: Builder) {
     val pageRanges: String?
     val userName: String?
     val jobName: String?
-    var isDuplex = false
+    /**
+     * IPP "sides" job attribute keyword for this job, e.g. "one-sided",
+     * "two-sided-long-edge" or "two-sided-short-edge". Null leaves the choice
+     * to the printer default.
+     */
+    var sides: String? = null
     var attributes: MutableMap<String, String>? = null
 
     init {
@@ -38,7 +43,7 @@ class PrintJob internal constructor(builder: Builder) {
         this.copies = builder.copies
         this.pageRanges = builder.pageRanges
         this.userName = builder.userName
-        this.isDuplex = builder.duplex
+        this.sides = builder.sides
         this.attributes = builder.attributes
     }
 
@@ -68,7 +73,7 @@ class PrintJob internal constructor(builder: Builder) {
         var pageRanges: String? = null
         var userName: String? = null
         var jobName: String? = null
-        var duplex = false
+        var sides: String? = null
         var attributes: MutableMap<String, String>? = null
 
         /**
@@ -91,6 +96,18 @@ class PrintJob internal constructor(builder: Builder) {
          */
         fun attributes(attributes: MutableMap<String, String>): Builder {
             this.attributes = attributes
+            return this
+        }
+
+        /**
+         * Sets the IPP "sides" job attribute keyword for this job, e.g.
+         * "one-sided", "two-sided-long-edge" or "two-sided-short-edge".
+         *
+         * @param sides sides keyword, or null to leave the choice to the printer default
+         * @return Builder
+         */
+        fun sides(sides: String?): Builder {
+            this.sides = sides
             return this
         }
 

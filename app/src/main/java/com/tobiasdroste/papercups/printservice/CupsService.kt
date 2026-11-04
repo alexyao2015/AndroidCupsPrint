@@ -3,6 +3,7 @@ package com.tobiasdroste.papercups.printservice
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.print.PrintAttributes
 import android.print.PrintJobId
 import android.printservice.PrintJob
 import android.printservice.PrintService
@@ -35,6 +36,17 @@ import javax.net.ssl.SSLException
  * When a print job is active, the app will poll the printer to retrieve the job status. This is the polling interval.
  */
 private const val JOB_CHECK_POLLING_INTERVAL = 5000
+
+/**
+ * Maps an Android [PrintAttributes] duplex mode to the corresponding IPP "sides" keyword
+ * (PWG 5100.5). Returns null for an unset or unknown mode so that the printer default applies.
+ */
+internal fun sidesKeywordForDuplexMode(duplexMode: Int?): String? = when (duplexMode) {
+    PrintAttributes.DUPLEX_MODE_NONE -> "one-sided"
+    PrintAttributes.DUPLEX_MODE_LONG_EDGE -> "two-sided-long-edge"
+    PrintAttributes.DUPLEX_MODE_SHORT_EDGE -> "two-sided-short-edge"
+    else -> null
+}
 
 /**
  * CUPS print service
@@ -145,7 +157,7 @@ class CupsService : PrintService() {
             scope.launch {
                 // Send print job
                 try {
-                    printDocument(jobId, clientURL, printerURL, data)
+                    printDocument(jobId, clientURL, printerURL, data, jobInfo.attributes)
                     onPrintJobSent(printJob)
                 } catch (e: Exception) {
                     handleJobException(printJob, e)
@@ -356,14 +368,17 @@ class CupsService : PrintService() {
      *
      * @param clientURL  The client URL
      * @param printerURL The printer URL
-     * @param fd         The document to print, as a [ParcelFileDescriptor]
+     * @param printAttributes The print attributes chosen in the Android print dialog, or null
+     *                       if none were set; the duplex mode is forwarded as the IPP "sides"
+     *                       job attribute
      */
     @Throws(Exception::class)
     internal suspend fun printDocument(
         jobId: PrintJobId,
         clientURL: URL,
         printerURL: URL,
-        fd: ParcelFileDescriptor
+        fd: ParcelFileDescriptor,
+        printAttributes: PrintAttributes?
     ) = withContext(Dispatchers.IO) {
         val client = CupsClient(this@CupsService, clientURL)
         val printer = client.getPrinter(printerURL)?.let { printer ->
@@ -373,7 +388,9 @@ class CupsService : PrintService() {
         }
 
         val doc = ParcelFileDescriptor.AutoCloseInputStream(fd)
-        val job = org.cups4j.PrintJob.Builder(doc).build()
+        val job = org.cups4j.PrintJob.Builder(doc)
+            .sides(sidesKeywordForDuplexMode(printAttributes?.duplexMode))
+            .build()
         val result = printer?.print(job, this@CupsService) ?: throw NullPrinterException()
         jobs[jobId] = result.jobId
     }

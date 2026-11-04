@@ -134,9 +134,7 @@ class CupsPrinter(
             addJobAttribute(attributes, rangesString.toString())
         }
 
-        if (printJob.isDuplex) {
-            addJobAttribute(attributes, "sides:keyword:two-sided-long-edge")
-        }
+        printJob.sides?.let { addJobAttribute(attributes, "sides:keyword:$it") }
         val command = IppPrintJobOperation(context)
         val ippResult = command.request(printerURL, attributes, document)
 
