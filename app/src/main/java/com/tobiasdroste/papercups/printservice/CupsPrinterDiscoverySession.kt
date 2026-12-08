@@ -681,7 +681,7 @@ class CupsPrinterDiscoverySession @AssistedInject constructor(@Assisted private 
             "print-color-mode-default",
             "print-color-mode-supported",
             "media-left-margin-supported",
-            "media-bottom-right-supported",
+            "media-right-margin-supported",
             "media-top-margin-supported",
             "media-bottom-margin-supported",
             "sides-default",
